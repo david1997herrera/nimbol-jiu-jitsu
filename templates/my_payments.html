@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+
+{% block title %}Mis Pagos - Nimbol Brazilian Jiu Jitsu{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-history"></i> Mi Historial de Pagos</h2>
+    <a href="{{ url_for('student.upload_receipt') }}" class="btn btn-primary">
+        <i class="fas fa-upload"></i> Subir Comprobante
+    </a>
+</div>
+
+<!-- Resumen -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body text-center">
+                <h4 class="card-title">{{ payments|length }}</h4>
+                <p class="card-text">Total de Pagos</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body text-center">
+                <h4 class="card-title">{{ payments|selectattr('status', 'equalto', 'approved')|list|length }}</h4>
+                <p class="card-text">Pagos Aprobados</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body text-center">
+                <h4 class="card-title">{{ payments|selectattr('status', 'equalto', 'pending')|list|length }}</h4>
+                <p class="card-text">Pagos Pendientes</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body text-center">
+                <h4 class="card-title">${{ "%.2f"|format(payments|selectattr('status', 'equalto', 'approved')|sum(attribute='amount')) }}</h4>
+                <p class="card-text">Total Pagado</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0">Detalle de Pagos</h5>
+    </div>
+    <div class="card-body">
+        {% if payments %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Fecha de Pago</th>
+                        <th>Monto</th>
+                        <th>Método</th>
+                        <th>Período Cubierto</th>
+                        <th>Estado</th>
+                        <th>Comprobante</th>
+                        <th>Notas</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for payment in payments %}
+                    <tr>
+                        <td>{{ payment.payment_date.strftime('%d/%m/%Y') }}</td>
+                        <td>
+                            <strong>${{ "%.2f"|format(payment.amount) }}</strong>
+                        </td>
+                        <td>
+                            <span class="badge bg-{{ 'success' if payment.payment_method == 'cash' else 'info' }}">
+                                {{ 'Efectivo' if payment.payment_method == 'cash' else 'Transferencia' }}
+                            </span>
+                        </td>
+                        <td>
+                            <strong>{{ payment.period_start.strftime('%d/%m/%Y') }}</strong><br>
+                            <small class="text-muted">hasta</small><br>
+                            <strong>{{ payment.period_end.strftime('%d/%m/%Y') }}</strong>
+                            {% if payment.status == 'approved' %}
+                                {% if payment.period_end >= moment().date() %}
+                                    <br><span class="badge bg-success">Al Día</span>
+                                {% else %}
+                                    <br><span class="badge bg-warning">Vencido</span>
+                                {% endif %}
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge bg-{{ 'success' if payment.status == 'approved' else 'warning' if payment.status == 'pending' else 'danger' }}">
+                                {{ 'Aprobado' if payment.status == 'approved' else 'Pendiente' if payment.status == 'pending' else 'Rechazado' }}
+                            </span>
+                            {% if payment.status == 'pending' %}
+                            <br><small class="text-muted">Esperando aprobación</small>
+                            {% elif payment.status == 'rejected' %}
+                            <br><small class="text-danger">{{ payment.notes[:50] }}{% if payment.notes|length > 50 %}...{% endif %}</small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if payment.receipt_filename %}
+                            <a href="{{ url_for('static', filename='uploads/' + payment.receipt_filename) }}" 
+                               target="_blank" class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-eye"></i> Ver
+                            </a>
+                            {% else %}
+                            <span class="text-muted">N/A</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if payment.notes %}
+                            <small class="text-muted">{{ payment.notes[:100] }}{% if payment.notes|length > 100 %}...{% endif %}</small>
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center text-muted py-5">
+            <i class="fas fa-inbox fa-3x mb-3"></i>
+            <h5>No tienes pagos registrados</h5>
+            <p>Los pagos aparecerán aquí cuando se registren</p>
+            <a href="{{ url_for('student.upload_receipt') }}" class="btn btn-primary">
+                <i class="fas fa-upload"></i> Subir Primer Comprobante
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

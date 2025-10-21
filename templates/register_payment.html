@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block title %}Registrar Pago - Nimbol Brazilian Jiu Jitsu{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0"><i class="fas fa-plus"></i> Registrar Pago en Efectivo</h4>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="user_id" class="form-label">Estudiante *</label>
+                                <select class="form-select" id="user_id" name="user_id" required>
+                                    <option value="">Seleccionar estudiante</option>
+                                    {% for user in users %}
+                                    <option value="{{ user.id }}">{{ user.full_name }} ({{ user.username }})</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="amount" class="form-label">Monto Pagado *</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">$</span>
+                                    <input type="number" class="form-control" id="amount" name="amount" 
+                                           step="0.01" min="0" required>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="payment_date" class="form-label">Fecha de Pago *</label>
+                                <input type="date" class="form-control" id="payment_date" name="payment_date" 
+                                       value="{{ moment().strftime('%Y-%m-%d') }}" required>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="payment_method" class="form-label">Método de Pago *</label>
+                                <select class="form-select" id="payment_method" name="payment_method" required>
+                                    <option value="cash">Efectivo</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="period_start" class="form-label">Período Desde *</label>
+                                <input type="date" class="form-control" id="period_start" name="period_start" required>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="period_end" class="form-label">Período Hasta *</label>
+                                <input type="date" class="form-control" id="period_end" name="period_end" required>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="notes" class="form-label">Notas Adicionales</label>
+                        <textarea class="form-control" id="notes" name="notes" rows="3" 
+                                  placeholder="Información adicional sobre el pago..."></textarea>
+                    </div>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('admin.manage_payments') }}" class="btn btn-secondary me-md-2">Cancelar</a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> Registrar Pago
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Información importante -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-info-circle text-info"></i> Información Importante</h6>
+            </div>
+            <div class="card-body">
+                <ul class="mb-0">
+                    <li>Los pagos registrados aquí se marcan automáticamente como aprobados</li>
+                    <li>Asegúrate de verificar la información antes de registrar</li>
+                    <li>El período debe corresponder al mes de la mensualidad</li>
+                    <li>Los pagos en efectivo no requieren comprobante</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Auto-calcular período si no se especifica
+    const periodStartInput = document.getElementById('period_start');
+    const periodEndInput = document.getElementById('period_end');
+    
+    if (!periodStartInput.value) {
+        const today = new Date();
+        periodStartInput.value = today.toISOString().split('T')[0];
+    }
+    
+    // Calcular fecha de fin (30 días después)
+    periodStartInput.addEventListener('change', function() {
+        if (this.value && !periodEndInput.value) {
+            const startDate = new Date(this.value);
+            const endDate = new Date(startDate);
+            endDate.setMonth(endDate.getMonth() + 1);
+            periodEndInput.value = endDate.toISOString().split('T')[0];
+        }
+    });
+    
+    // Validar que el período de fin sea posterior al de inicio
+    periodEndInput.addEventListener('change', function() {
+        const startDate = new Date(periodStartInput.value);
+        const endDate = new Date(this.value);
+        
+        if (endDate <= startDate) {
+            alert('La fecha de fin debe ser posterior a la fecha de inicio');
+            this.focus();
+        }
+    });
+});
+</script>
+{% endblock %}

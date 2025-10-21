@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+
+{% block title %}Mi Perfil - Nimbol Brazilian Jiu Jitsu{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0"><i class="fas fa-user"></i> Mi Perfil</h4>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4 text-center">
+                        <div class="mb-3">
+                            <img src="https://scontent.fuio11-2.fna.fbcdn.net/v/t39.30808-6/448142480_784995000411811_6025154832396603829_n.jpg?_nc_cat=106&ccb=1-7&_nc_sid=6ee11a&_nc_ohc=0gQD7IISvesQ7kNvwHtypdi&_nc_oc=Admf9MUgSizaSHScMO6ekHYWD_84zDHFdNQv8QLQws3mcvruok33BRWaFeHJ1q2JlFA&_nc_zt=23&_nc_ht=scontent.fuio11-2.fna&_nc_gid=x9FqmYDJ1U7pL2L37mgvew&oh=00_AffxoTytNHpYJdb0fof2BQGt9IOn38t258bSN03l8Wwkig&oe=68FCC341" 
+                                 alt="Avatar" class="rounded-circle" style="width: 150px; height: 150px; object-fit: cover;">
+                        </div>
+                        <h5>{{ user.full_name }}</h5>
+                        <p class="text-muted">{{ user.role|title }}</p>
+                        <span class="badge bg-{{ 'success' if user.is_active else 'danger' }}">
+                            {{ 'Activo' if user.is_active else 'Inactivo' }}
+                        </span>
+                    </div>
+                    
+                    <div class="col-md-8">
+                        <form method="POST" action="{{ url_for('update_profile') }}">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="full_name" class="form-label">Nombre Completo</label>
+                                        <input type="text" class="form-control" id="full_name" name="full_name" 
+                                               value="{{ user.full_name }}" readonly>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="username" class="form-label">Usuario</label>
+                                        <input type="text" class="form-control" id="username" name="username" 
+                                               value="{{ user.username }}" readonly>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="email" class="form-label">Correo Electrónico</label>
+                                        <input type="email" class="form-control" id="email" name="email" 
+                                               value="{{ user.email }}" readonly>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="phone" class="form-label">Teléfono</label>
+                                        <input type="tel" class="form-control" id="phone" name="phone" 
+                                               value="{{ user.phone or '' }}" readonly>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="created_at" class="form-label">Fecha de Registro</label>
+                                <input type="text" class="form-control" id="created_at" 
+                                       value="{{ user.created_at.strftime('%d/%m/%Y a las %H:%M') }}" readonly>
+                            </div>
+                            
+                            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                                <button type="button" class="btn btn-outline-secondary me-md-2" onclick="toggleEdit()">
+                                    <i class="fas fa-edit"></i> Editar Información
+                                </button>
+                                <button type="button" class="btn btn-warning" onclick="changePassword()">
+                                    <i class="fas fa-key"></i> Cambiar Contraseña
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Información adicional -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-info-circle"></i> Información de la Cuenta</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Estado de la Cuenta</h6>
+                        <p class="mb-1">
+                            <strong>Estado:</strong> 
+                            <span class="badge bg-{{ 'success' if user.is_active else 'danger' }}">
+                                {{ 'Activo' if user.is_active else 'Inactivo' }}
+                            </span>
+                        </p>
+                        <p class="mb-1">
+                            <strong>Rol:</strong> {{ user.role|title }}
+                        </p>
+                        <p class="mb-1">
+                            <strong>Miembro desde:</strong> {{ user.created_at.strftime('%d de %B de %Y') }}
+                        </p>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <h6>Acciones Disponibles</h6>
+                        <div class="d-grid gap-2">
+                            <a href="{{ url_for('student.my_payments') }}" class="btn btn-outline-info btn-sm">
+                                <i class="fas fa-history"></i> Ver Historial de Pagos
+                            </a>
+                            <a href="{{ url_for('student.upload_receipt') }}" class="btn btn-outline-primary btn-sm">
+                                <i class="fas fa-upload"></i> Subir Comprobante
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Contacto -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-phone"></i> Contacto</h6>
+            </div>
+            <div class="card-body">
+                <p class="mb-0">
+                    Si tienes problemas con tu cuenta o necesitas ayuda, contacta al administrador del sistema.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleEdit() {
+    const inputs = document.querySelectorAll('input[readonly]');
+    const button = document.querySelector('button[onclick="toggleEdit()"]');
+    
+    if (inputs[0].readOnly) {
+        // Habilitar edición
+        inputs.forEach(input => {
+            if (input.id !== 'created_at') {
+                input.readOnly = false;
+                input.classList.remove('form-control-plaintext');
+                input.classList.add('form-control');
+            }
+        });
+        button.innerHTML = '<i class="fas fa-save"></i> Guardar Cambios';
+        button.onclick = saveChanges;
+    } else {
+        // Guardar cambios
+        saveChanges();
+    }
+}
+
+function saveChanges() {
+    const form = document.querySelector('form');
+    const formData = new FormData(form);
+    
+    fetch('{{ url_for("update_profile") }}', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('Perfil actualizado exitosamente');
+            location.reload();
+        } else {
+            alert('Error al actualizar el perfil: ' + data.message);
+        }
+    });
+}
+
+function changePassword() {
+    const currentPassword = prompt('Contraseña actual:');
+    if (!currentPassword) return;
+    
+    const newPassword = prompt('Nueva contraseña:');
+    if (!newPassword) return;
+    
+    const confirmPassword = prompt('Confirmar nueva contraseña:');
+    if (newPassword !== confirmPassword) {
+        alert('Las contraseñas no coinciden');
+        return;
+    }
+    
+    fetch('{{ url_for("change_password") }}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            current_password: currentPassword,
+            new_password: newPassword
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('Contraseña cambiada exitosamente');
+        } else {
+            alert('Error al cambiar contraseña: ' + data.message);
+        }
+    });
+}
+</script>
+{% endblock %}

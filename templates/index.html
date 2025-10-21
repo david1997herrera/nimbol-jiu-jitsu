@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}Inicio - Nimbol Brazilian Jiu Jitsu{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 text-center">
+        <div class="jumbotron bg-light p-5 rounded">
+            <img src="https://scontent.fuio11-2.fna.fbcdn.net/v/t39.30808-6/448142480_784995000411811_6025154832396603829_n.jpg?_nc_cat=106&ccb=1-7&_nc_sid=6ee11a&_nc_ohc=0gQD7IISvesQ7kNvwHtypdi&_nc_oc=Admf9MUgSizaSHScMO6ekHYWD_84zDHFdNQv8QLQws3mcvruok33BRWaFeHJ1q2JlFA&_nc_zt=23&_nc_ht=scontent.fuio11-2.fna&_nc_gid=x9FqmYDJ1U7pL2L37mgvew&oh=00_AffxoTytNHpYJdb0fof2BQGt9IOn38t258bSN03l8Wwkig&oe=68FCC341" 
+                 alt="Nimbol Logo" class="mb-4" style="width: 200px; height: 200px; border-radius: 50%;">
+            
+            <h1 class="display-4 text-primary">Nimbol Brazilian Jiu Jitsu</h1>
+            <p class="lead">Sistema de Gestión de Mensualidades</p>
+            
+            {% if not session.user_id %}
+            <hr class="my-4">
+            <p>Accede al sistema para gestionar tus pagos y mensualidades</p>
+            <a class="btn btn-primary btn-lg" href="{{ url_for('auth.login') }}" role="button">
+                <i class="fas fa-sign-in-alt"></i> Iniciar Sesión
+            </a>
+            {% else %}
+            <hr class="my-4">
+            <p>¡Bienvenido de vuelta!</p>
+            <a class="btn btn-success btn-lg" href="{{ url_for('main.dashboard') }}" role="button">
+                <i class="fas fa-tachometer-alt"></i> Ir al Dashboard
+            </a>
+            {% endif %}
+        </div>
+        
+        <div class="row mt-5">
+            <div class="col-md-4">
+                <div class="card h-100">
+                    <div class="card-body text-center">
+                        <i class="fas fa-users fa-3x text-primary mb-3"></i>
+                        <h5 class="card-title">Gestión de Usuarios</h5>
+                        <p class="card-text">Administra alumnos y sus cuentas de manera eficiente.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100">
+                    <div class="card-body text-center">
+                        <i class="fas fa-credit-card fa-3x text-success mb-3"></i>
+                        <h5 class="card-title">Control de Pagos</h5>
+                        <p class="card-text">Registra y gestiona pagos de mensualidades.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100">
+                    <div class="card-body text-center">
+                        <i class="fas fa-chart-line fa-3x text-warning mb-3"></i>
+                        <h5 class="card-title">Reportes</h5>
+                        <p class="card-text">Visualiza estadísticas y reportes de pagos.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

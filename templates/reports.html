@@ -1,0 +1,266 @@
+{% extends "base.html" %}
+
+{% block title %}Reportes - Nimbol Brazilian Jiu Jitsu{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-chart-bar"></i> Reportes y Estadísticas</h2>
+    <button class="btn btn-outline-primary" onclick="window.print()">
+        <i class="fas fa-print"></i> Imprimir Reporte
+    </button>
+</div>
+
+<!-- Estadísticas generales -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body text-center">
+                <h4 class="card-title">{{ total_students }}</h4>
+                <p class="card-text">Estudiantes Activos</p>
+                <i class="fas fa-users fa-2x"></i>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body text-center">
+                <h4 class="card-title">{{ total_payments }}</h4>
+                <p class="card-text">Pagos Aprobados</p>
+                <i class="fas fa-check-circle fa-2x"></i>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body text-center">
+                <h4 class="card-title">${{ "%.2f"|format(total_revenue) }}</h4>
+                <p class="card-text">Ingresos Totales</p>
+                <i class="fas fa-dollar-sign fa-2x"></i>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card bg-danger text-white">
+            <div class="card-body text-center">
+                <h4 class="card-title">{{ pending_payments }}</h4>
+                <p class="card-text">Pagos Pendientes</p>
+                <i class="fas fa-clock fa-2x"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Pagos por mes -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-chart-line"></i> Pagos por Mes (Últimos 6 meses)</h5>
+            </div>
+            <div class="card-body">
+                {% if monthly_payments %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Mes</th>
+                                <th>Cantidad de Pagos</th>
+                                <th>Ingresos</th>
+                                <th>Promedio por Pago</th>
+                                <th>Barra de Progreso</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for month_data in monthly_payments %}
+                            <tr>
+                                <td>
+                                    <strong>{{ month_data.month }}</strong>
+                                </td>
+                                <td>
+                                    <span class="badge bg-info">{{ month_data.count }}</span>
+                                </td>
+                                <td>
+                                    <strong>${{ "%.2f"|format(month_data.total) }}</strong>
+                                </td>
+                                <td>
+                                    ${{ "%.2f"|format(month_data.total / month_data.count if month_data.count > 0 else 0) }}
+                                </td>
+                                <td>
+                                    <div class="progress" style="height: 20px;">
+                                        {% set max_total = monthly_payments|map(attribute='total')|max %}
+                                        {% set percentage = (month_data.total / max_total * 100) if max_total > 0 else 0 %}
+                                        <div class="progress-bar bg-success" role="progressbar" 
+                                             style="width: {{ percentage }}%" 
+                                             aria-valuenow="{{ percentage }}" 
+                                             aria-valuemin="0" 
+                                             aria-valuemax="100">
+                                            {{ "%.1f"|format(percentage) }}%
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- Resumen de pagos por mes -->
+                <div class="row mt-4">
+                    <div class="col-md-6">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h6 class="card-title">Mes con Más Pagos</h6>
+                                {% set max_count_month = monthly_payments|max(attribute='count') %}
+                                {% for month_data in monthly_payments %}
+                                    {% if month_data.count == max_count_month %}
+                                        <p class="mb-0">
+                                            <strong>{{ month_data.month }}</strong><br>
+                                            <span class="text-success">{{ month_data.count }} pagos</span>
+                                        </p>
+                                        {% break %}
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h6 class="card-title">Mes con Más Ingresos</h6>
+                                {% set max_total_month = monthly_payments|max(attribute='total') %}
+                                {% for month_data in monthly_payments %}
+                                    {% if month_data.total == max_total_month %}
+                                        <p class="mb-0">
+                                            <strong>{{ month_data.month }}</strong><br>
+                                            <span class="text-success">${{ "%.2f"|format(month_data.total) }}</span>
+                                        </p>
+                                        {% break %}
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <div class="text-center text-muted py-4">
+                    <i class="fas fa-chart-line fa-3x mb-3"></i>
+                    <p>No hay datos de pagos para mostrar</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Métodos de pago -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-credit-card"></i> Métodos de Pago</h6>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6">
+                        <div class="border rounded p-3">
+                            <i class="fas fa-money-bill-wave fa-2x text-success mb-2"></i>
+                            <h5>Efectivo</h5>
+                            <p class="text-muted">Pagos directos</p>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="border rounded p-3">
+                            <i class="fas fa-university fa-2x text-info mb-2"></i>
+                            <h5>Transferencia</h5>
+                            <p class="text-muted">Pagos bancarios</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-info-circle"></i> Información del Sistema</h6>
+            </div>
+            <div class="card-body">
+                <p class="mb-2"><strong>Fecha del Reporte:</strong> {{ moment().strftime('%d/%m/%Y') }}</p>
+                <p class="mb-2"><strong>Generado por:</strong> Sistema Nimbol Jiu Jitsu</p>
+                <p class="mb-0"><strong>Período:</strong> Últimos 6 meses</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Acciones rápidas -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-tools"></i> Acciones Rápidas</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 mb-2">
+                        <a href="{{ url_for('admin.manage_payments') }}" class="btn btn-outline-primary w-100">
+                            <i class="fas fa-list"></i> Ver Todos los Pagos
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <a href="{{ url_for('admin.manage_users') }}" class="btn btn-outline-success w-100">
+                            <i class="fas fa-users"></i> Gestionar Usuarios
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <a href="{{ url_for('admin.register_payment') }}" class="btn btn-outline-warning w-100">
+                            <i class="fas fa-plus"></i> Registrar Pago
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <button class="btn btn-outline-info w-100" onclick="exportReport()">
+                            <i class="fas fa-download"></i> Exportar
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function exportReport() {
+    // Implementar exportación de reportes
+    alert('Función de exportación en desarrollo');
+}
+
+// Configuración para impresión
+window.addEventListener('beforeprint', function() {
+    document.title = 'Reporte Nimbol Jiu Jitsu - ' + new Date().toLocaleDateString();
+});
+</script>
+
+<style>
+@media print {
+    .btn, .navbar, .card-header {
+        display: none !important;
+    }
+    
+    .card {
+        border: 1px solid #000 !important;
+        break-inside: avoid;
+    }
+    
+    body {
+        font-size: 12px;
+    }
+}
+</style>
+{% endblock %}

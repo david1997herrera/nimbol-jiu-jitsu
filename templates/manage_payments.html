@@ -1,0 +1,245 @@
+{% extends "base.html" %}
+
+{% block title %}Gestionar Pagos - Nimbol Brazilian Jiu Jitsu{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-credit-card"></i> Gestionar Pagos</h2>
+    <a href="{{ url_for('admin.register_payment') }}" class="btn btn-primary">
+        <i class="fas fa-plus"></i> Registrar Pago en Efectivo
+    </a>
+</div>
+
+<!-- Filtros -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h6 class="mb-0"><i class="fas fa-filter"></i> Filtros</h6>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-3">
+                <select class="form-select" id="statusFilter">
+                    <option value="">Todos los estados</option>
+                    <option value="pending">Pendientes</option>
+                    <option value="approved">Aprobados</option>
+                    <option value="rejected">Rechazados</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select class="form-select" id="methodFilter">
+                    <option value="">Todos los métodos</option>
+                    <option value="cash">Efectivo</option>
+                    <option value="transfer">Transferencia</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <input type="date" class="form-control" id="dateFilter" placeholder="Filtrar por fecha">
+            </div>
+            <div class="col-md-3">
+                <button class="btn btn-outline-secondary w-100" onclick="clearFilters()">
+                    <i class="fas fa-times"></i> Limpiar Filtros
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0">Lista de Pagos</h5>
+    </div>
+    <div class="card-body">
+        {% if payments %}
+        <div class="table-responsive">
+            <table class="table table-hover" id="paymentsTable">
+                <thead>
+                    <tr>
+                        <th>Estudiante</th>
+                        <th>Monto</th>
+                        <th>Método</th>
+                        <th>Fecha de Pago</th>
+                        <th>Período</th>
+                        <th>Estado</th>
+                        <th>Comprobante</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for payment in payments %}
+                    <tr data-status="{{ payment.status }}" data-method="{{ payment.payment_method }}" data-date="{{ payment.payment_date.strftime('%Y-%m-%d') }}">
+                        <td>
+                            <strong>{{ payment.student.full_name }}</strong><br>
+                            <small class="text-muted">{{ payment.student.email }}</small>
+                        </td>
+                        <td>${{ "%.2f"|format(payment.amount) }}</td>
+                        <td>
+                            <span class="badge bg-{{ 'success' if payment.payment_method == 'cash' else 'info' }}">
+                                {{ 'Efectivo' if payment.payment_method == 'cash' else 'Transferencia' }}
+                            </span>
+                        </td>
+                        <td>{{ payment.payment_date.strftime('%d/%m/%Y') }}</td>
+                        <td>
+                            {{ payment.period_start.strftime('%d/%m/%Y') }}<br>
+                            <strong>hasta</strong><br>
+                            {{ payment.period_end.strftime('%d/%m/%Y') }}
+                        </td>
+                        <td>
+                            <span class="badge bg-{{ 'success' if payment.status == 'approved' else 'warning' if payment.status == 'pending' else 'danger' }}">
+                                {{ 'Aprobado' if payment.status == 'approved' else 'Pendiente' if payment.status == 'pending' else 'Rechazado' }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if payment.receipt_filename %}
+                            <a href="{{ url_for('static', filename='uploads/' + payment.receipt_filename) }}" 
+                               target="_blank" class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-eye"></i> Ver
+                            </a>
+                            {% else %}
+                            <span class="text-muted">N/A</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if payment.status == 'pending' %}
+                            <div class="btn-group" role="group">
+                                <button class="btn btn-sm btn-success" onclick="approvePayment({{ payment.id }})" 
+                                        data-bs-toggle="tooltip" title="Aprobar">
+                                    <i class="fas fa-check"></i>
+                                </button>
+                                <button class="btn btn-sm btn-danger" onclick="rejectPayment({{ payment.id }})" 
+                                        data-bs-toggle="tooltip" title="Rechazar">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                            {% elif payment.status == 'rejected' %}
+                            <button class="btn btn-sm btn-warning" onclick="editPayment({{ payment.id }})" 
+                                    data-bs-toggle="tooltip" title="Editar">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center text-muted py-5">
+            <i class="fas fa-credit-card fa-3x mb-3"></i>
+            <h5>No hay pagos registrados</h5>
+            <p>Los pagos aparecerán aquí cuando se registren</p>
+            <a href="{{ url_for('admin.register_payment') }}" class="btn btn-primary">
+                <i class="fas fa-plus"></i> Registrar Primer Pago
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Versión: 5.0 - URLs corregidas para blueprints - {{ moment().strftime('%Y%m%d%H%M%S') }}
+function approvePayment(paymentId) {
+    console.log('=== NUEVA VERSIÓN 5.0 ===');
+    console.log('Aprobando pago:', paymentId);
+    console.log('URL que se usará:', `/admin/payments/${paymentId}/approve`);
+    if (confirm('¿Aprobar este pago?')) {
+        fetch(`/admin/payments/${paymentId}/approve`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Error al aprobar el pago');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error al aprobar el pago');
+        });
+    }
+}
+
+function rejectPayment(paymentId) {
+    console.log('Rechazando pago:', paymentId);
+    const reason = prompt('Motivo del rechazo:');
+    if (reason) {
+        fetch(`/admin/payments/${paymentId}/reject`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({reason: reason})
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Error al rechazar el pago');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error al rechazar el pago');
+        });
+    }
+}
+
+function editPayment(paymentId) {
+    alert('Función de editar en desarrollo');
+}
+
+// Filtros
+document.addEventListener('DOMContentLoaded', function() {
+    const statusFilter = document.getElementById('statusFilter');
+    const methodFilter = document.getElementById('methodFilter');
+    const dateFilter = document.getElementById('dateFilter');
+    const table = document.getElementById('paymentsTable');
+    
+    function filterTable() {
+        const statusValue = statusFilter.value;
+        const methodValue = methodFilter.value;
+        const dateValue = dateFilter.value;
+        
+        const rows = table.querySelectorAll('tbody tr');
+        
+        rows.forEach(row => {
+            const status = row.getAttribute('data-status');
+            const method = row.getAttribute('data-method');
+            const date = row.getAttribute('data-date');
+            
+            let showRow = true;
+            
+            if (statusValue && status !== statusValue) showRow = false;
+            if (methodValue && method !== methodValue) showRow = false;
+            if (dateValue && date !== dateValue) showRow = false;
+            
+            row.style.display = showRow ? '' : 'none';
+        });
+    }
+    
+    if (statusFilter) statusFilter.addEventListener('change', filterTable);
+    if (methodFilter) methodFilter.addEventListener('change', filterTable);
+    if (dateFilter) dateFilter.addEventListener('change', filterTable);
+});
+
+function clearFilters() {
+    document.getElementById('statusFilter').value = '';
+    document.getElementById('methodFilter').value = '';
+    document.getElementById('dateFilter').value = '';
+    
+    const rows = document.querySelectorAll('#paymentsTable tbody tr');
+    rows.forEach(row => {
+        row.style.display = '';
+    });
+}
+</script>
+{% endblock %}

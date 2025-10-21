@@ -1,0 +1,33 @@
+version: '3.8'
+
+services:
+  nimbol-app:
+    build: .
+    container_name: nimbol-jiu-jitsu
+    ports:
+      - "3004:3004"
+    environment:
+      - FLASK_ENV=production
+      - FLASK_CONFIG=production
+    volumes:
+      # Montar volumen para persistir la base de datos
+      - nimbol_data:/app/instance
+      # Montar volumen para persistir archivos subidos
+      - nimbol_uploads:/app/static/uploads
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3004/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+volumes:
+  nimbol_data:
+    driver: local
+  nimbol_uploads:
+    driver: local
+
+networks:
+  default:
+    name: nimbol-network
